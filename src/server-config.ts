@@ -22,6 +22,11 @@ import {
   attestDeploymentSchema,
   attestVerificationSchema,
   attestTransferSchema,
+  getGasInfoSchema,
+  estimateGasSchema,
+  simulateCallSchema,
+  resolveRnsSchema,
+  getBridgeStateSchema,
 } from "./tools/schemas.js";
 import { provideResponse } from "./handlers/responsesHandler.js";
 import { ResponseType } from "./tools/types.js";
@@ -32,6 +37,10 @@ import { ContractReadService } from "./services/ContractReadService.js";
 import { TransferService } from "./services/TransferService.js";
 import { HistoryService } from "./services/HistoryService.js";
 import { AttestationService } from "./services/AttestationService.js";
+import { GasService } from "./services/GasService.js";
+import { SimulationService } from "./services/SimulationService.js";
+import { RnsService } from "./services/RnsService.js";
+import { BridgeService } from "./services/BridgeService.js";
 import {
   returnCheckBalanceSuccess,
   returnContractDeployedSuccessfully,
@@ -54,6 +63,11 @@ import {
   returnDeploymentAttestedSuccessfully,
   returnVerificationAttestedSuccessfully,
   returnTransferAttestedSuccessfully,
+  returnGasInfoRetrievedSuccessfully,
+  returnGasEstimatedSuccessfully,
+  returnSimulationCompletedSuccessfully,
+  returnRnsResolvedSuccessfully,
+  returnBridgeStateRetrievedSuccessfully,
 } from "./utils/responses.js";
 
 interface PendingOperation {
@@ -1004,6 +1018,144 @@ Please ensure you're providing the complete wallet creation result.`,
           ResponseType[responseType] || ResponseType.ErrorAttestingTransfer
         );
       }
+    }
+  );
+
+  server.tool(
+    "get-gas-info",
+    "Read-only query of current Rootstock gasPrice, minimumGasPrice (when reported by the node), latest block gas metrics, and standard 21,000-gas transfer cost. Never signs or sends transactions.",
+    getGasInfoSchema.shape,
+    async ({ testnet, rpcUrl }) => {
+      const gasService = new GasService();
+      const result = await gasService.getGasInfo({ testnet, rpcUrl });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnGasInfoRetrievedSuccessfully(result.data),
+          ResponseType.GasInfoRetrievedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to retrieve gas info",
+        ResponseType.ErrorGettingGasInfo
+      );
+    }
+  );
+
+  server.tool(
+    "estimate-gas",
+    "Read-only gas estimation for a Rootstock transaction or contract call, returning estimated gas, wei/RBTC fees, and +10%/+20% buffer estimates. Never signs or sends transactions.",
+    estimateGasSchema.shape,
+    async ({ testnet, to, from, value, data, rpcUrl }) => {
+      const gasService = new GasService();
+      const result = await gasService.estimateGas({
+        testnet,
+        to,
+        from,
+        value,
+        data,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnGasEstimatedSuccessfully(result.data),
+          ResponseType.GasEstimatedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to estimate gas",
+        ResponseType.ErrorEstimatingGas
+      );
+    }
+  );
+
+  server.tool(
+    "simulate-call",
+    "Read-only eth_call simulation on Rootstock supporting raw calldata or ABI-encoded calls on both verified and unverified contracts, with Error(string), Panic(uint256), and custom error revert decoding. Never signs or broadcasts transactions.",
+    simulateCallSchema.shape,
+    async ({ testnet, to, from, data, value, abi, functionName, functionArgs, blockTag, rpcUrl }) => {
+      const simulationService = new SimulationService();
+      const result = await simulationService.simulateCall({
+        testnet,
+        to,
+        from,
+        data,
+        value,
+        abi,
+        functionName,
+        functionArgs,
+        blockTag,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnSimulationCompletedSuccessfully(result.data),
+          ResponseType.SimulationCompletedSuccessfully
+        );
+      }
+
+      const errorPayload = result.revert
+        ? [result.error, "", "```json", JSON.stringify(result.revert, null, 2), "```"].join("\n")
+        : result.error || "Failed to simulate call";
+
+      return provideResponse(errorPayload, ResponseType.ErrorSimulatingCall);
+    }
+  );
+
+  server.tool(
+    "resolve-rns",
+    "Read-only Rootstock Name Service (RNS) forward (.rsk -> address) and reverse (address -> .rsk) resolution via canonical RNS Registry contracts. Never signs or sends transactions.",
+    resolveRnsSchema.shape,
+    async ({ testnet, nameOrAddress, reverse, rpcUrl }) => {
+      const rnsService = new RnsService();
+      const result = await rnsService.resolveRns({
+        testnet,
+        nameOrAddress,
+        reverse,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnRnsResolvedSuccessfully(result.data),
+          ResponseType.RnsResolvedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to resolve RNS",
+        ResponseType.ErrorResolvingRns
+      );
+    }
+  );
+
+  server.tool(
+    "get-bridge-state",
+    "Read-only query of the Rootstock PowPeg Bridge precompile (0x...01000006). Supports a summary snapshot or a single whitelisted read-only method; write methods are strictly blocked.",
+    getBridgeStateSchema.shape,
+    async ({ testnet, method, rpcUrl }) => {
+      const bridgeService = new BridgeService();
+      const result = await bridgeService.getBridgeState({
+        testnet,
+        method,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnBridgeStateRetrievedSuccessfully(result.data),
+          ResponseType.BridgeStateRetrievedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to query PowPeg Bridge state",
+        ResponseType.ErrorGettingBridgeState
+      );
     }
   );
 }

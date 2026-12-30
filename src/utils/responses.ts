@@ -1110,3 +1110,156 @@ export function returnTransferAttestedSuccessfully(network: string, data: any) {
 
 💸 This transfer is now attested on-chain via the Rootstock Attestation Service (RAS).`;
 }
+export function returnGasInfoRetrievedSuccessfully(data: {
+  network: string;
+  blockNumber: string;
+  gasPriceWei: string;
+  gasPriceGwei: string;
+  minimumGasPriceWei: string | null;
+  minimumGasPriceGwei: string | null;
+  gasLimit: string;
+  gasUsed: string;
+  blockUtilizationPercent: number;
+  standardTransferGas: string;
+  standardTransferCostWei: string;
+  standardTransferCostRbtc: string;
+}) {
+  const minGasLine =
+    data.minimumGasPriceWei !== null && data.minimumGasPriceGwei !== null
+      ? `• **Minimum Gas Price**: ${data.minimumGasPriceGwei} Gwei (\`${data.minimumGasPriceWei}\` wei)`
+      : `• **Minimum Gas Price**: Not reported by node`;
+
+  return [
+    `⛽ **Rootstock Gas Info (${data.network})**`,
+    "",
+    `• **Latest Block**: #${data.blockNumber}`,
+    `• **Gas Price**: ${data.gasPriceGwei} Gwei (\`${data.gasPriceWei}\` wei)`,
+    minGasLine,
+    `• **Block Gas Used / Limit**: ${data.gasUsed} / ${data.gasLimit} (${data.blockUtilizationPercent}%)`,
+    `• **Standard Transfer (${data.standardTransferGas} gas)**: ${data.standardTransferCostRbtc} RBTC (\`${data.standardTransferCostWei}\` wei)`,
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ].join("\n");
+}
+
+export function returnGasEstimatedSuccessfully(data: {
+  network: string;
+  estimatedGas: string;
+  gasPriceWei: string;
+  gasPriceGwei: string;
+  estimatedFeeWei: string;
+  estimatedFeeRbtc: string;
+  buffer10Percent: { gas: string; feeWei: string; feeRbtc: string };
+  buffer20Percent: { gas: string; feeWei: string; feeRbtc: string };
+}) {
+  return [
+    `⛽ **Rootstock Gas Estimate (${data.network})**`,
+    "",
+    `• **Estimated Gas**: ${data.estimatedGas}`,
+    `• **Gas Price**: ${data.gasPriceGwei} Gwei (\`${data.gasPriceWei}\` wei)`,
+    `• **Estimated Fee**: ${data.estimatedFeeRbtc} RBTC (\`${data.estimatedFeeWei}\` wei)`,
+    `• **+10% Buffer**: ${data.buffer10Percent.gas} gas → ${data.buffer10Percent.feeRbtc} RBTC`,
+    `• **+20% Buffer**: ${data.buffer20Percent.gas} gas → ${data.buffer20Percent.feeRbtc} RBTC`,
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ].join("\n");
+}
+
+export function returnSimulationCompletedSuccessfully(data: {
+  network: string;
+  to: string;
+  from?: string;
+  blockTag: string;
+  calldata: string;
+  rawResult: string;
+  functionName?: string;
+  decodedResult?: unknown;
+}) {
+  const lines = [
+    `🧪 **Rootstock Call Simulation Succeeded (${data.network})**`,
+    "",
+    `• **To**: \`${data.to}\``,
+    ...(data.from ? [`• **From**: \`${data.from}\``] : []),
+    `• **Block Tag**: ${data.blockTag}`,
+    ...(data.functionName ? [`• **Function**: \`${data.functionName}\``] : []),
+    `• **Raw Result**: \`${data.rawResult}\``,
+    ...(data.decodedResult !== undefined
+      ? [`• **Decoded Result**: \`${JSON.stringify(data.decodedResult)}\``]
+      : []),
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ];
+  return lines.join("\n");
+}
+
+export function returnRnsResolvedSuccessfully(data: {
+  network: string;
+  direction: "forward" | "reverse";
+  query: string;
+  found: boolean;
+  domain?: string;
+  address?: string;
+  resolverAddress?: string;
+  registryAddress: string;
+  reason?: string;
+}) {
+  const header = data.found
+    ? `🌐 **RNS Resolution Found (${data.network})**`
+    : `🔍 **RNS Record Not Found (${data.network})**`;
+  const lines = [
+    header,
+    "",
+    `• **Direction**: ${data.direction}`,
+    `• **Query**: \`${data.query}\``,
+    ...(data.domain ? [`• **Domain**: \`${data.domain}\``] : []),
+    ...(data.address ? [`• **Address**: \`${data.address}\``] : []),
+    ...(data.resolverAddress ? [`• **Resolver**: \`${data.resolverAddress}\``] : []),
+    ...(data.reason ? [`• **Note**: ${data.reason}`] : []),
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ];
+  return lines.join("\n");
+}
+
+export function returnBridgeStateRetrievedSuccessfully(data: {
+  network: string;
+  bridgeAddress: string;
+  mode: "single" | "snapshot";
+  method?: string;
+  result?: string;
+  snapshot?: {
+    federationAddress: string;
+    minimumLockTxValue: string;
+    lockingCap: string;
+    btcBlockchainBestChainHeight: string;
+    feePerKb: string;
+    queuedPegoutsCount: string;
+  };
+}) {
+  const lines = [
+    `🌉 **Rootstock PowPeg Bridge State (${data.network})**`,
+    "",
+    `• **Precompile**: \`${data.bridgeAddress}\``,
+  ];
+  if (data.mode === "single" && data.method !== undefined) {
+    lines.push(`• **Method**: \`${data.method}\``);
+    lines.push(`• **Result**: \`${data.result}\``);
+  } else if (data.snapshot) {
+    lines.push(`• **Federation Address**: \`${data.snapshot.federationAddress}\``);
+    lines.push(`• **Minimum Lock Tx Value (sats)**: \`${data.snapshot.minimumLockTxValue}\``);
+    lines.push(`• **Locking Cap (sats)**: \`${data.snapshot.lockingCap}\``);
+    lines.push(`• **BTC Best Chain Height**: \`${data.snapshot.btcBlockchainBestChainHeight}\``);
+    lines.push(`• **Fee Per KB (sats)**: \`${data.snapshot.feePerKb}\``);
+    lines.push(`• **Queued Peg-outs Count**: \`${data.snapshot.queuedPegoutsCount}\``);
+  }
+  lines.push("", "```json", JSON.stringify(data, null, 2), "```");
+  return lines.join("\n");
+}

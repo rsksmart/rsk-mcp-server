@@ -494,3 +494,114 @@ export const attestTransferSchema = z.object({
     .describe("Schema UID to use - uses default RSK transfer schema if not provided"),
   ...walletFields,
 });
+
+export const getGasInfoSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const estimateGasSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  to: z
+    .string()
+    .optional()
+    .describe("Target address (0x-prefixed 20-byte hex). Required unless estimating contract deployment with data."),
+  from: z
+    .string()
+    .optional()
+    .describe("Optional sender address (0x-prefixed 20-byte hex) used for gas simulation"),
+  value: z
+    .string()
+    .optional()
+    .describe("Optional value to send: wei as integer/hex string (e.g., '1000000000000000') or RBTC as decimal/suffixed string (e.g., '0.01' or '0.01 RBTC')"),
+  data: z
+    .string()
+    .optional()
+    .describe("Optional 0x-prefixed hex calldata or deployment bytecode"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const simulateCallSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  to: z
+    .string()
+    .describe("Target contract or account address (0x-prefixed 20-byte hex)"),
+  from: z
+    .string()
+    .optional()
+    .describe("Optional caller address (0x-prefixed 20-byte hex) for eth_call simulation"),
+  data: z
+    .string()
+    .optional()
+    .describe("Optional 0x-prefixed raw hex calldata (ignored when abi + functionName are provided)"),
+  value: z
+    .string()
+    .optional()
+    .describe("Optional value to simulate: wei as integer/hex string or RBTC as decimal/suffixed string"),
+  abi: z
+    .union([z.string(), z.array(z.any())])
+    .optional()
+    .describe("Optional contract ABI as a JSON string or array of JSON/human-readable fragments (works on unverified contracts)"),
+  functionName: z
+    .string()
+    .optional()
+    .describe("Function name to encode and decode when abi is provided"),
+  functionArgs: z
+    .array(z.any())
+    .optional()
+    .describe("Optional array of arguments for functionName"),
+  blockTag: z
+    .string()
+    .optional()
+    .describe("Optional block tag or hex/decimal block number (defaults to 'latest')"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const resolveRnsSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  nameOrAddress: z
+    .string()
+    .describe("RNS domain name (e.g., 'alice.rsk' or 'alice' — '.rsk' auto-appended) or 0x address for reverse lookup"),
+  reverse: z
+    .boolean()
+    .optional()
+    .describe("Force reverse lookup (address -> .rsk domain). Auto-detected when nameOrAddress is a 0x address."),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const getBridgeStateSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  method: z
+    .enum([
+      "getFederationAddress",
+      "getMinimumLockTxValue",
+      "getLockingCap",
+      "getBtcBlockchainBestChainHeight",
+      "getFeePerKb",
+      "getEstimatedFeesForNextPegOutEvent",
+      "getQueuedPegoutsCount",
+    ])
+    .optional()
+    .describe("Optional single read-only PowPeg Bridge precompile method. Omit to fetch the full summary snapshot."),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});

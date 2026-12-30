@@ -22,7 +22,7 @@
 
 ## 🧰 Available Tools
 
-This server exposes 22 MCP tools. You don't call these directly — once the MCP is connected, your AI client selects the right tool based on your prompt.
+This server exposes 27 MCP tools. You don't call these directly — once the MCP is connected, your AI client selects the right tool based on your prompt.
 
 | Category | Tool | Description |
 |---|---|---|
@@ -48,6 +48,11 @@ This server exposes 22 MCP tools. You don't call these directly — once the MCP
 | Attestations | `attest-deployment` | Attest a contract deployment using the RAS default schema |
 | Attestations | `attest-verification` | Attest a contract verification using the RAS default schema |
 | Attestations | `attest-transfer` | Attest a token transfer using the RAS default schema |
+| Read-Only RPC | `get-gas-info` | Query current `gasPrice`, `minimumGasPrice`, latest block gas usage, and standard 21,000-gas transfer cost (zero-signing) |
+| Read-Only RPC | `estimate-gas` | Estimate gas and wei/RBTC fees (+10% / +20% buffers) for a Rootstock transaction or contract call (zero-signing) |
+| Read-Only RPC | `simulate-call` | Run read-only `eth_call` simulations (raw calldata or ABI-encoded, including unverified contracts) with `Error(string)` / `Panic(uint256)` / custom error revert decoding (zero-signing) |
+| Read-Only RPC | `resolve-rns` | Forward (`.rsk` -> address) and reverse (address -> `.rsk`) Rootstock Name Service resolution (zero-signing) |
+| Read-Only RPC | `get-bridge-state` | Query whitelisted read-only PowPeg Bridge precompile state (summary snapshot or single method; write methods strictly blocked) |
 
 See [Detailed Functionality](#-detailed-functionality) below for parameters and examples.
 
@@ -671,6 +676,56 @@ Creates a transfer attestation using the RAS default transfer schema.
   walletData: {}, // wallet configuration
   walletPassword: "password"
 }
+```
+
+
+### 12. 🔎 Read-Only RPC & Simulation Tools (Zero-Signing)
+
+All five tools below use a shared, strictly read-only `ethers` v6 JSON-RPC provider (`https://public-node.rsk.co` on Mainnet / `https://public-node.testnet.rsk.co` on Testnet, with optional custom `rpcUrl`). **They never load wallets, never access private keys, never sign, and never broadcast transactions.**
+
+| Tool | Required Params | Optional Params | Behavior |
+|---|---|---|---|
+| `get-gas-info` | `testnet` | `rpcUrl` | Queries `gasPrice` (wei & Gwei), `minimumGasPrice` (from `eth_getBlockByNumber("latest", false)` when reported by the node), latest block number, `gasLimit`, `gasUsed`, utilization %, and standard 21,000-gas transfer cost in wei & RBTC. |
+| `estimate-gas` | `testnet` | `to`, `from`, `value`, `data`, `rpcUrl` | Estimates gas via `eth_estimateGas` and computes wei/RBTC fees plus +10% and +20% safety buffers. `value` accepts wei integer/hex strings (e.g. `"1000000000000000"`) or RBTC decimals/suffixed strings (e.g. `"0.01"` or `"0.01 RBTC"`). |
+| `simulate-call` | `testnet`, `to` | `from`, `data`, `value`, `abi`, `functionName`, `functionArgs`, `blockTag`, `rpcUrl` | Runs read-only `eth_call`. Supports both raw hex calldata and ABI-encoded calls with decoded return values (works on **unverified** contracts). Decodes `Error(string)`, `Panic(uint256)`, and ABI custom errors on revert. |
+| `resolve-rns` | `testnet`, `nameOrAddress` | `reverse`, `rpcUrl` | Forward (`.rsk` auto-appended when omitted) and reverse (auto-detected for `0x` addresses) RNS resolution via Rootstock's canonical RNS Registry contracts. Returns structured `found: false` when unregistered. |
+| `get-bridge-state` | `testnet` | `method`, `rpcUrl` | Queries the PowPeg Bridge precompile (`0x0000000000000000000000000000000001000006`). Omit `method` for a summary snapshot, or pass one of the 7 whitelisted read-only methods. State-mutating methods (`registerBtcTransaction`, `registerBtcCoinbaseTransaction`, `receiveHeader`) are strictly blocked. |
+
+#### Cursor / Claude Usage Examples
+
+**Natural language prompts in Cursor or Claude Desktop:**
+- *"Check current Rootstock Mainnet gas price, minimumGasPrice, and 21,000-gas transfer cost."* -> invokes `get-gas-info`
+- *"Estimate gas to send 0.01 RBTC to 0x1111...1111 on Rootstock Testnet."* -> invokes `estimate-gas`
+- *"Simulate calling `balanceOf` on unverified contract `0x...` on Rootstock Testnet using this ERC-20 ABI."* -> invokes `simulate-call`
+- *"Resolve `alice.rsk` on Rootstock Mainnet and reverse-resolve `0x...`."* -> invokes `resolve-rns`
+- *"Show the current Rootstock Mainnet PowPeg Bridge federation address, locking cap, and queued peg-outs."* -> invokes `get-bridge-state`
+
+**Direct MCP tool call examples:**
+```json
+// simulate-call with human-readable ABI on an unverified contract
+{
+  "testnet": true,
+  "to": "0x0000000000000000000000000000000001000006",
+  "abi": ["function getMinimumLockTxValue() view returns (int256)"],
+  "functionName": "getMinimumLockTxValue"
+}
+```
+
+```json
+// get-bridge-state summary snapshot (read-only)
+{
+  "testnet": false
+}
+```
+
+#### Running Automated Tests
+
+```bash
+# Run mocked unit & MCP server regression tests (offline, no public RPC calls)
+npm test
+
+# Optional: also run live Rootstock Testnet RPC smoke tests
+RSK_LIVE_SMOKE=1 npm test
 ```
 
 ## 📁 Project Structure
