@@ -52,7 +52,7 @@ export function getRnsRegistryAddress(testnet: boolean): string {
 }
 
 export function normalizeRskDomain(input: string): string {
-  const cleaned = input.trim().toLowerCase().replace(/.+$/, "");
+  const cleaned = input.trim().toLowerCase().replace(/\.+$/, "");
   if (!cleaned) {
     throw new Error("RNS domain name cannot be empty.");
   }

@@ -83,7 +83,7 @@ function parseHexOrDecimalBigInt(raw: unknown): bigint | null {
   if (typeof raw === "string") {
     const trimmed = raw.trim();
     if (!trimmed) return null;
-    if (/^0x[0-9a-fA-F]+$/.test(trimmed) || /^d+$/.test(trimmed)) {
+    if (/^0x[0-9a-fA-F]+$/.test(trimmed) || /^\d+$/.test(trimmed)) {
       return BigInt(trimmed);
     }
   }
@@ -104,16 +104,16 @@ export function parseValueToWei(value: string): bigint {
     throw new Error(`Invalid negative value: "${value}".`);
   }
 
-  const rbtcSuffixMatch = trimmed.match(/^([0-9]+(?:.[0-9]+)?)s*rbtc$/i);
+  const rbtcSuffixMatch = trimmed.match(/^([0-9]+(?:\.[0-9]+)?)\s*rbtc$/i);
   if (rbtcSuffixMatch) {
     return parseEther(rbtcSuffixMatch[1]);
   }
 
-  if (/^d+.d+$/.test(trimmed)) {
+  if (/^\d+\.\d+$/.test(trimmed)) {
     return parseEther(trimmed);
   }
 
-  if (/^0x[0-9a-fA-F]+$/.test(trimmed) || /^d+$/.test(trimmed)) {
+  if (/^0x[0-9a-fA-F]+$/.test(trimmed) || /^\d+$/.test(trimmed)) {
     return BigInt(trimmed);
   }
 
