@@ -528,3 +528,43 @@ export const estimateGasSchema = z.object({
     .optional()
     .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
 });
+
+export const simulateCallSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  to: z
+    .string()
+    .describe("Target contract or account address (0x-prefixed 20-byte hex)"),
+  from: z
+    .string()
+    .optional()
+    .describe("Optional caller address (0x-prefixed 20-byte hex) for eth_call simulation"),
+  data: z
+    .string()
+    .optional()
+    .describe("Optional 0x-prefixed raw hex calldata (ignored when abi + functionName are provided)"),
+  value: z
+    .string()
+    .optional()
+    .describe("Optional value to simulate: wei as integer/hex string or RBTC as decimal/suffixed string"),
+  abi: z
+    .union([z.string(), z.array(z.any())])
+    .optional()
+    .describe("Optional contract ABI as a JSON string or array of JSON/human-readable fragments (works on unverified contracts)"),
+  functionName: z
+    .string()
+    .optional()
+    .describe("Function name to encode and decode when abi is provided"),
+  functionArgs: z
+    .array(z.any())
+    .optional()
+    .describe("Optional array of arguments for functionName"),
+  blockTag: z
+    .string()
+    .optional()
+    .describe("Optional block tag or hex/decimal block number (defaults to 'latest')"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});

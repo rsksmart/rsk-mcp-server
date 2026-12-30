@@ -24,6 +24,7 @@ import {
   attestTransferSchema,
   getGasInfoSchema,
   estimateGasSchema,
+  simulateCallSchema,
 } from "./tools/schemas.js";
 import { provideResponse } from "./handlers/responsesHandler.js";
 import { ResponseType } from "./tools/types.js";
@@ -35,6 +36,7 @@ import { TransferService } from "./services/TransferService.js";
 import { HistoryService } from "./services/HistoryService.js";
 import { AttestationService } from "./services/AttestationService.js";
 import { GasService } from "./services/GasService.js";
+import { SimulationService } from "./services/SimulationService.js";
 import {
   returnCheckBalanceSuccess,
   returnContractDeployedSuccessfully,
@@ -59,6 +61,7 @@ import {
   returnTransferAttestedSuccessfully,
   returnGasInfoRetrievedSuccessfully,
   returnGasEstimatedSuccessfully,
+  returnSimulationCompletedSuccessfully,
 } from "./utils/responses.js";
 
 interface PendingOperation {
@@ -1060,6 +1063,40 @@ Please ensure you're providing the complete wallet creation result.`,
         result.error || "Failed to estimate gas",
         ResponseType.ErrorEstimatingGas
       );
+    }
+  );
+
+  server.tool(
+    "simulate-call",
+    "Read-only eth_call simulation on Rootstock supporting raw calldata or ABI-encoded calls on both verified and unverified contracts, with Error(string), Panic(uint256), and custom error revert decoding. Never signs or broadcasts transactions.",
+    simulateCallSchema.shape,
+    async ({ testnet, to, from, data, value, abi, functionName, functionArgs, blockTag, rpcUrl }) => {
+      const simulationService = new SimulationService();
+      const result = await simulationService.simulateCall({
+        testnet,
+        to,
+        from,
+        data,
+        value,
+        abi,
+        functionName,
+        functionArgs,
+        blockTag,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnSimulationCompletedSuccessfully(result.data),
+          ResponseType.SimulationCompletedSuccessfully
+        );
+      }
+
+      const errorPayload = result.revert
+        ? [result.error, "", "```json", JSON.stringify(result.revert, null, 2), "```"].join("\n")
+        : result.error || "Failed to simulate call";
+
+      return provideResponse(errorPayload, ResponseType.ErrorSimulatingCall);
     }
   );
 }

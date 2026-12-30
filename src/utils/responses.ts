@@ -1168,3 +1168,32 @@ export function returnGasEstimatedSuccessfully(data: {
     "```",
   ].join("\n");
 }
+
+export function returnSimulationCompletedSuccessfully(data: {
+  network: string;
+  to: string;
+  from?: string;
+  blockTag: string;
+  calldata: string;
+  rawResult: string;
+  functionName?: string;
+  decodedResult?: unknown;
+}) {
+  const lines = [
+    `🧪 **Rootstock Call Simulation Succeeded (${data.network})**`,
+    "",
+    `• **To**: \`${data.to}\``,
+    ...(data.from ? [`• **From**: \`${data.from}\``] : []),
+    `• **Block Tag**: ${data.blockTag}`,
+    ...(data.functionName ? [`• **Function**: \`${data.functionName}\``] : []),
+    `• **Raw Result**: \`${data.rawResult}\``,
+    ...(data.decodedResult !== undefined
+      ? [`• **Decoded Result**: \`${JSON.stringify(data.decodedResult)}\``]
+      : []),
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ];
+  return lines.join("\n");
+}

@@ -81,4 +81,6 @@ export enum ResponseType {
   ErrorGettingGasInfo = "errorGettingGasInfo",
   GasEstimatedSuccessfully = "gasEstimatedSuccessfully",
   ErrorEstimatingGas = "errorEstimatingGas",
+  SimulationCompletedSuccessfully = "simulationCompletedSuccessfully",
+  ErrorSimulatingCall = "errorSimulatingCall",
 }
