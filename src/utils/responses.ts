@@ -1110,3 +1110,61 @@ export function returnTransferAttestedSuccessfully(network: string, data: any) {
 
 💸 This transfer is now attested on-chain via the Rootstock Attestation Service (RAS).`;
 }
+export function returnGasInfoRetrievedSuccessfully(data: {
+  network: string;
+  blockNumber: string;
+  gasPriceWei: string;
+  gasPriceGwei: string;
+  minimumGasPriceWei: string | null;
+  minimumGasPriceGwei: string | null;
+  gasLimit: string;
+  gasUsed: string;
+  blockUtilizationPercent: number;
+  standardTransferGas: string;
+  standardTransferCostWei: string;
+  standardTransferCostRbtc: string;
+}) {
+  const minGasLine =
+    data.minimumGasPriceWei !== null && data.minimumGasPriceGwei !== null
+      ? `• **Minimum Gas Price**: ${data.minimumGasPriceGwei} Gwei (\`${data.minimumGasPriceWei}\` wei)`
+      : `• **Minimum Gas Price**: Not reported by node`;
+
+  return [
+    `⛽ **Rootstock Gas Info (${data.network})**`,
+    "",
+    `• **Latest Block**: #${data.blockNumber}`,
+    `• **Gas Price**: ${data.gasPriceGwei} Gwei (\`${data.gasPriceWei}\` wei)`,
+    minGasLine,
+    `• **Block Gas Used / Limit**: ${data.gasUsed} / ${data.gasLimit} (${data.blockUtilizationPercent}%)`,
+    `• **Standard Transfer (${data.standardTransferGas} gas)**: ${data.standardTransferCostRbtc} RBTC (\`${data.standardTransferCostWei}\` wei)`,
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ].join("\n");
+}
+
+export function returnGasEstimatedSuccessfully(data: {
+  network: string;
+  estimatedGas: string;
+  gasPriceWei: string;
+  gasPriceGwei: string;
+  estimatedFeeWei: string;
+  estimatedFeeRbtc: string;
+  buffer10Percent: { gas: string; feeWei: string; feeRbtc: string };
+  buffer20Percent: { gas: string; feeWei: string; feeRbtc: string };
+}) {
+  return [
+    `⛽ **Rootstock Gas Estimate (${data.network})**`,
+    "",
+    `• **Estimated Gas**: ${data.estimatedGas}`,
+    `• **Gas Price**: ${data.gasPriceGwei} Gwei (\`${data.gasPriceWei}\` wei)`,
+    `• **Estimated Fee**: ${data.estimatedFeeRbtc} RBTC (\`${data.estimatedFeeWei}\` wei)`,
+    `• **+10% Buffer**: ${data.buffer10Percent.gas} gas → ${data.buffer10Percent.feeRbtc} RBTC`,
+    `• **+20% Buffer**: ${data.buffer20Percent.gas} gas → ${data.buffer20Percent.feeRbtc} RBTC`,
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ].join("\n");
+}

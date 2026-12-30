@@ -22,6 +22,8 @@ import {
   attestDeploymentSchema,
   attestVerificationSchema,
   attestTransferSchema,
+  getGasInfoSchema,
+  estimateGasSchema,
 } from "./tools/schemas.js";
 import { provideResponse } from "./handlers/responsesHandler.js";
 import { ResponseType } from "./tools/types.js";
@@ -32,6 +34,7 @@ import { ContractReadService } from "./services/ContractReadService.js";
 import { TransferService } from "./services/TransferService.js";
 import { HistoryService } from "./services/HistoryService.js";
 import { AttestationService } from "./services/AttestationService.js";
+import { GasService } from "./services/GasService.js";
 import {
   returnCheckBalanceSuccess,
   returnContractDeployedSuccessfully,
@@ -54,6 +57,8 @@ import {
   returnDeploymentAttestedSuccessfully,
   returnVerificationAttestedSuccessfully,
   returnTransferAttestedSuccessfully,
+  returnGasInfoRetrievedSuccessfully,
+  returnGasEstimatedSuccessfully,
 } from "./utils/responses.js";
 
 interface PendingOperation {
@@ -1004,6 +1009,57 @@ Please ensure you're providing the complete wallet creation result.`,
           ResponseType[responseType] || ResponseType.ErrorAttestingTransfer
         );
       }
+    }
+  );
+
+  server.tool(
+    "get-gas-info",
+    "Read-only query of current Rootstock gasPrice, minimumGasPrice (when reported by the node), latest block gas metrics, and standard 21,000-gas transfer cost. Never signs or sends transactions.",
+    getGasInfoSchema.shape,
+    async ({ testnet, rpcUrl }) => {
+      const gasService = new GasService();
+      const result = await gasService.getGasInfo({ testnet, rpcUrl });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnGasInfoRetrievedSuccessfully(result.data),
+          ResponseType.GasInfoRetrievedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to retrieve gas info",
+        ResponseType.ErrorGettingGasInfo
+      );
+    }
+  );
+
+  server.tool(
+    "estimate-gas",
+    "Read-only gas estimation for a Rootstock transaction or contract call, returning estimated gas, wei/RBTC fees, and +10%/+20% buffer estimates. Never signs or sends transactions.",
+    estimateGasSchema.shape,
+    async ({ testnet, to, from, value, data, rpcUrl }) => {
+      const gasService = new GasService();
+      const result = await gasService.estimateGas({
+        testnet,
+        to,
+        from,
+        value,
+        data,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnGasEstimatedSuccessfully(result.data),
+          ResponseType.GasEstimatedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to estimate gas",
+        ResponseType.ErrorEstimatingGas
+      );
     }
   );
 }

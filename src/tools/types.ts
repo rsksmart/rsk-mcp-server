@@ -76,4 +76,9 @@ export enum ResponseType {
   ErrorAttestingVerification = "errorAttestingVerification",
   TransferAttestedSuccessfully = "transferAttestedSuccessfully",
   ErrorAttestingTransfer = "errorAttestingTransfer",
+
+  GasInfoRetrievedSuccessfully = "gasInfoRetrievedSuccessfully",
+  ErrorGettingGasInfo = "errorGettingGasInfo",
+  GasEstimatedSuccessfully = "gasEstimatedSuccessfully",
+  ErrorEstimatingGas = "errorEstimatingGas",
 }

@@ -494,3 +494,37 @@ export const attestTransferSchema = z.object({
     .describe("Schema UID to use - uses default RSK transfer schema if not provided"),
   ...walletFields,
 });
+
+export const getGasInfoSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const estimateGasSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  to: z
+    .string()
+    .optional()
+    .describe("Target address (0x-prefixed 20-byte hex). Required unless estimating contract deployment with data."),
+  from: z
+    .string()
+    .optional()
+    .describe("Optional sender address (0x-prefixed 20-byte hex) used for gas simulation"),
+  value: z
+    .string()
+    .optional()
+    .describe("Optional value to send: wei as integer/hex string (e.g., '1000000000000000') or RBTC as decimal/suffixed string (e.g., '0.01' or '0.01 RBTC')"),
+  data: z
+    .string()
+    .optional()
+    .describe("Optional 0x-prefixed hex calldata or deployment bytecode"),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
