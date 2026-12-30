@@ -25,6 +25,8 @@ import {
   getGasInfoSchema,
   estimateGasSchema,
   simulateCallSchema,
+  resolveRnsSchema,
+  getBridgeStateSchema,
 } from "./tools/schemas.js";
 import { provideResponse } from "./handlers/responsesHandler.js";
 import { ResponseType } from "./tools/types.js";
@@ -37,6 +39,8 @@ import { HistoryService } from "./services/HistoryService.js";
 import { AttestationService } from "./services/AttestationService.js";
 import { GasService } from "./services/GasService.js";
 import { SimulationService } from "./services/SimulationService.js";
+import { RnsService } from "./services/RnsService.js";
+import { BridgeService } from "./services/BridgeService.js";
 import {
   returnCheckBalanceSuccess,
   returnContractDeployedSuccessfully,
@@ -62,6 +66,8 @@ import {
   returnGasInfoRetrievedSuccessfully,
   returnGasEstimatedSuccessfully,
   returnSimulationCompletedSuccessfully,
+  returnRnsResolvedSuccessfully,
+  returnBridgeStateRetrievedSuccessfully,
 } from "./utils/responses.js";
 
 interface PendingOperation {
@@ -1097,6 +1103,59 @@ Please ensure you're providing the complete wallet creation result.`,
         : result.error || "Failed to simulate call";
 
       return provideResponse(errorPayload, ResponseType.ErrorSimulatingCall);
+    }
+  );
+
+  server.tool(
+    "resolve-rns",
+    "Read-only Rootstock Name Service (RNS) forward (.rsk -> address) and reverse (address -> .rsk) resolution via canonical RNS Registry contracts. Never signs or sends transactions.",
+    resolveRnsSchema.shape,
+    async ({ testnet, nameOrAddress, reverse, rpcUrl }) => {
+      const rnsService = new RnsService();
+      const result = await rnsService.resolveRns({
+        testnet,
+        nameOrAddress,
+        reverse,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnRnsResolvedSuccessfully(result.data),
+          ResponseType.RnsResolvedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to resolve RNS",
+        ResponseType.ErrorResolvingRns
+      );
+    }
+  );
+
+  server.tool(
+    "get-bridge-state",
+    "Read-only query of the Rootstock PowPeg Bridge precompile (0x...01000006). Supports a summary snapshot or a single whitelisted read-only method; write methods are strictly blocked.",
+    getBridgeStateSchema.shape,
+    async ({ testnet, method, rpcUrl }) => {
+      const bridgeService = new BridgeService();
+      const result = await bridgeService.getBridgeState({
+        testnet,
+        method,
+        rpcUrl,
+      });
+
+      if (result.success && result.data) {
+        return provideResponse(
+          returnBridgeStateRetrievedSuccessfully(result.data),
+          ResponseType.BridgeStateRetrievedSuccessfully
+        );
+      }
+
+      return provideResponse(
+        result.error || "Failed to query PowPeg Bridge state",
+        ResponseType.ErrorGettingBridgeState
+      );
     }
   );
 }

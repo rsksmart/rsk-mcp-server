@@ -83,4 +83,8 @@ export enum ResponseType {
   ErrorEstimatingGas = "errorEstimatingGas",
   SimulationCompletedSuccessfully = "simulationCompletedSuccessfully",
   ErrorSimulatingCall = "errorSimulatingCall",
+  RnsResolvedSuccessfully = "rnsResolvedSuccessfully",
+  ErrorResolvingRns = "errorResolvingRns",
+  BridgeStateRetrievedSuccessfully = "bridgeStateRetrievedSuccessfully",
+  ErrorGettingBridgeState = "errorGettingBridgeState",
 }

@@ -1197,3 +1197,69 @@ export function returnSimulationCompletedSuccessfully(data: {
   ];
   return lines.join("\n");
 }
+
+export function returnRnsResolvedSuccessfully(data: {
+  network: string;
+  direction: "forward" | "reverse";
+  query: string;
+  found: boolean;
+  domain?: string;
+  address?: string;
+  resolverAddress?: string;
+  registryAddress: string;
+  reason?: string;
+}) {
+  const header = data.found
+    ? `🌐 **RNS Resolution Found (${data.network})**`
+    : `🔍 **RNS Record Not Found (${data.network})**`;
+  const lines = [
+    header,
+    "",
+    `• **Direction**: ${data.direction}`,
+    `• **Query**: \`${data.query}\``,
+    ...(data.domain ? [`• **Domain**: \`${data.domain}\``] : []),
+    ...(data.address ? [`• **Address**: \`${data.address}\``] : []),
+    ...(data.resolverAddress ? [`• **Resolver**: \`${data.resolverAddress}\``] : []),
+    ...(data.reason ? [`• **Note**: ${data.reason}`] : []),
+    "",
+    "```json",
+    JSON.stringify(data, null, 2),
+    "```",
+  ];
+  return lines.join("\n");
+}
+
+export function returnBridgeStateRetrievedSuccessfully(data: {
+  network: string;
+  bridgeAddress: string;
+  mode: "single" | "snapshot";
+  method?: string;
+  result?: string;
+  snapshot?: {
+    federationAddress: string;
+    minimumLockTxValue: string;
+    lockingCap: string;
+    btcBlockchainBestChainHeight: string;
+    feePerKb: string;
+    queuedPegoutsCount: string;
+  };
+}) {
+  const lines = [
+    `🌉 **Rootstock PowPeg Bridge State (${data.network})**`,
+    "",
+    `• **Precompile**: \`${data.bridgeAddress}\``,
+  ];
+  if (data.mode === "single" && data.method !== undefined) {
+    lines.push(`• **Method**: \`${data.method}\``);
+    lines.push(`• **Result**: \`${data.result}\``);
+  } else if (data.snapshot) {
+    lines.push(`• **Federation Address**: \`${data.snapshot.federationAddress}\``);
+    lines.push(`• **Minimum Lock Tx Value (sats)**: \`${data.snapshot.minimumLockTxValue}\``);
+    lines.push(`• **Locking Cap (sats)**: \`${data.snapshot.lockingCap}\``);
+    lines.push(`• **BTC Best Chain Height**: \`${data.snapshot.btcBlockchainBestChainHeight}\``);
+    lines.push(`• **Fee Per KB (sats)**: \`${data.snapshot.feePerKb}\``);
+    lines.push(`• **Queued Peg-outs Count**: \`${data.snapshot.queuedPegoutsCount}\``);
+  }
+  lines.push("", "```json", JSON.stringify(data, null, 2), "```");
+  return lines.join("\n");
+}

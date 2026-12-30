@@ -568,3 +568,40 @@ export const simulateCallSchema = z.object({
     .optional()
     .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
 });
+
+export const resolveRnsSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  nameOrAddress: z
+    .string()
+    .describe("RNS domain name (e.g., 'alice.rsk' or 'alice' — '.rsk' auto-appended) or 0x address for reverse lookup"),
+  reverse: z
+    .boolean()
+    .optional()
+    .describe("Force reverse lookup (address -> .rsk domain). Auto-detected when nameOrAddress is a 0x address."),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
+
+export const getBridgeStateSchema = z.object({
+  testnet: z.boolean().describe("Use Rootstock Testnet (true) or Mainnet (false)"),
+  method: z
+    .enum([
+      "getFederationAddress",
+      "getMinimumLockTxValue",
+      "getLockingCap",
+      "getBtcBlockchainBestChainHeight",
+      "getFeePerKb",
+      "getEstimatedFeesForNextPegOutEvent",
+      "getQueuedPegoutsCount",
+    ])
+    .optional()
+    .describe("Optional single read-only PowPeg Bridge precompile method. Omit to fetch the full summary snapshot."),
+  rpcUrl: z
+    .string()
+    .url()
+    .optional()
+    .describe("Optional custom http/https Rootstock JSON-RPC URL (read-only)"),
+});
